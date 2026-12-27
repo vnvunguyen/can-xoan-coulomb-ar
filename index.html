@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cân xoắn Coulomb AR</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kieu.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Cân xoắn Coulomb</h1>
+    <nav id="cheDo" aria-label="Chế độ xem">
+      <button data-m="3d" aria-pressed="true">Xem 3D</button>
+      <button data-m="the" aria-pressed="false">AR thẻ marker</button>
+      <button data-m="ban" aria-pressed="false">AR mặt bàn</button>
+    </nav>
+  </header>
+
+  <main id="san">
+    <video id="video" playsinline muted></video>
+    <canvas id="canh"></canvas>
+    <div id="so" aria-live="off">
+      <div><span>Góc lệch θ</span><b id="oTheta">–</b></div>
+      <div><span>Góc vặn núm α</span><b id="oAlpha">–</b></div>
+      <div><span>Khoảng cách r</span><b id="oR">–</b></div>
+      <p id="tt"></p>
+    </div>
+    <p id="goiY"></p>
+    <div id="nutAR">
+      <button id="xoayThe" hidden>Dựng đứng mô hình</button>
+      <button id="doiCam" hidden>Đổi camera</button>
+      <button id="datLai" hidden>Đặt lại vị trí</button>
+      <button id="thoatAR" hidden>Thoát AR</button>
+      <button id="nho" aria-label="Thu nhỏ mô hình">−</button>
+      <button id="to" aria-label="Phóng to mô hình">+</button>
+      <button id="gap" aria-expanded="true">Ẩn bảng</button>
+    </div>
+    <div id="bao" role="status"></div>
+  </main>
+
+  <aside id="bang">
+    <div id="the" role="tablist">
+      <button role="tab" data-t="tn" aria-selected="true">Thí nghiệm</button>
+      <button role="tab" data-t="sl" aria-selected="false">Số liệu</button>
+      <button role="tab" data-t="dt" aria-selected="false">Đồ thị</button>
+      <button role="tab" data-t="hd" aria-selected="false">Hướng dẫn</button>
+    </div>
+
+    <section id="t-tn">
+      <div class="doc">
+        <canvas id="kinh" width="560" height="560" role="img" aria-label="Nhìn từ trên xuống: thang chia độ, thanh ngang và hai quả cầu"></canvas>
+      </div>
+      <label class="hang"><span>Điện tích q₁ <b id="vq1"></b></span><input id="q1" type="range" min="-50" max="50" step="5" value="20"></label>
+      <label class="hang"><span>Điện tích q₂ <b id="vq2"></b></span><input id="q2" type="range" min="-50" max="50" step="5" value="20"></label>
+      <button id="tich" class="chinh">Tích điện cho hai quả cầu</button>
+      <label class="hang"><span>Góc vặn núm α <b id="va"></b></span><input id="alpha" type="range" min="-150" max="720" step="1" value="0"></label>
+      <div class="nhom" id="buocAlpha">
+        <button data-d="-10">−10°</button><button data-d="-1">−1°</button><button data-d="1">+1°</button><button data-d="10">+10°</button>
+      </div>
+      <div class="nhom" id="moc"><span>Các lần đo của Coulomb</span>
+        <button data-a="0">0°</button><button data-a="126">126°</button><button data-a="567">567°</button>
+      </div>
+      <button id="ghi" class="chinh phu">Ghi số đo</button>
+      <details>
+        <summary>Môi trường và hiển thị</summary>
+        <label class="hang"><span>Môi trường</span>
+          <select id="eps"><option value="1">Không khí (ε ≈ 1)</option><option value="2.1">Dầu hoả (ε ≈ 2,1)</option><option value="4">Dầu thầu dầu (ε ≈ 4)</option></select></label>
+        <label class="ck"><input type="checkbox" id="hLuc" checked> Hiện vectơ lực</label>
+        <label class="ck"><input type="checkbox" id="hR" checked> Hiện khoảng cách r</label>
+        <label class="ck"><input type="checkbox" id="hNhan" checked> Hiện nhãn q₁, q₂</label>
+        <label class="ck"><input type="checkbox" id="saiSo" checked> Có sai số đọc thang đo (±0,5°)</label>
+      </details>
+    </section>
+
+    <section id="t-sl" hidden>
+      <p class="ct">F = C·(θ + α) / (L·cos(θ/2))</p>
+      <p class="nhoTxt">C = 1,425·10⁻⁴ N·m/rad, L = 10 cm. Góc xoắn θ + α phải đổi ra radian (1° = 0,01745 rad).</p>
+      <label class="ck"><input type="checkbox" id="tuTinh"> Học sinh tự tính F, máy kiểm tra (sai lệch cho phép 5%)</label>
+      <div class="cuon"><table id="bangSo"><thead><tr><th>Lần</th><th>q₁ | q₂ (nC)</th><th>α</th><th>θ</th><th>r (cm)</th><th>F (mN)</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p id="trong" class="nhoTxt">Chưa có số liệu. Tích điện, chờ thanh đứng yên rồi bấm Ghi số đo.</p>
+      <div class="nhom"><button id="csv">Tải tệp CSV</button><button id="xoa">Xoá tất cả</button></div>
+    </section>
+
+    <section id="t-dt" hidden>
+      <div class="nhom" id="loai"><button data-g="r" aria-pressed="false">F theo r</button><button data-g="r2" aria-pressed="true">F theo 1/r²</button><button data-g="q" aria-pressed="false">F theo |q₁q₂|</button><button data-g="k" aria-pressed="false">Tìm k</button></div>
+      <svg id="do" role="img" aria-label="Đồ thị số liệu"></svg>
+      <p id="nx"></p>
+    </section>
+
+    <section id="t-hd" hidden>
+      <h2>Tiến trình đo</h2>
+      <ol>
+        <li>Khi chưa tích điện, để α = 0°. Dây không xoắn, hai quả cầu chạm nhau.</li>
+        <li>Chọn q₁, q₂ rồi bấm Tích điện. Hai quả cầu đẩy nhau, thanh quay một góc θ và làm xoắn dây.</li>
+        <li>Chờ thanh đứng yên. Khi đó momen lực điện bằng momen xoắn. Đọc θ, α rồi bấm Ghi số đo.</li>
+        <li>Tăng α để ép hai quả cầu lại gần. Ghi ít nhất 5 giá trị r, giữ nguyên điện tích.</li>
+        <li>Giữ r gần như không đổi, thay đổi q₁ hoặc q₂ để khảo sát F theo tích |q₁q₂|.</li>
+        <li>Mở tab Đồ thị để rút ra quy luật và tìm hằng số k.</li>
+      </ol>
+      <h2>Vì sao tính được lực</h2>
+      <p>Khoảng cách hai tâm quả cầu là r = 2L·sin(θ/2). Lực F nằm dọc đường nối hai tâm nên cánh tay đòn đối với dây treo là L·cos(θ/2). Dây xoắn góc θ + α sinh ra momen C·(θ + α). Cho hai momen bằng nhau thì được F.</p>
+      <h2>Khi hai điện tích trái dấu</h2>
+      <p>Hai quả cầu hút nhau. Máy vặn núm sẵn α = −90° để tách chúng ra trước khi tích điện, và F tính theo |θ + α|. Nếu lực hút thắng dây xoắn, hai quả cầu sẽ dính vào nhau. Hãy khử điện để làm lại.</p>
+      <h2>Dùng AR</h2>
+      <p><b>AR thẻ marker</b> chạy trên điện thoại và laptop có camera. Mở <a href="the-marker.html" target="_blank">thẻ marker</a>, in ra hoặc hiện trên màn hình khác, rồi hướng camera vào thẻ.</p>
+      <p><b>AR mặt bàn</b> chạy trên điện thoại Android hỗ trợ ARCore, dùng Chrome. Rê máy để tìm mặt phẳng rồi chạm để đặt cân. Kích thước ban đầu là 1:1, cao khoảng 45 cm.</p>
+      <h2>Giới hạn của mô hình</h2>
+      <p>Hai quả cầu được coi là điện tích điểm. Mô hình bỏ qua rò điện, hiện tượng hưởng ứng khi ở rất gần và lực đẩy Archimedes. Dao động của thanh được rút ngắn so với cân thật. Vectơ lực chỉ minh hoạ, độ dài không theo đúng tỉ lệ.</p>
+      <p><a href="phieu-hoc-tap.html" target="_blank">Mở phiếu học tập để in</a></p>
+    </section>
+  </aside>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>window.THREE || document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>')</script>
+<script src="js/vat-li.js"></script>
+<script src="js/marker.js"></script>
+<script src="js/mo-hinh.js"></script>
+<script src="js/ung-dung.js"></script>
+</body>
+</html>
